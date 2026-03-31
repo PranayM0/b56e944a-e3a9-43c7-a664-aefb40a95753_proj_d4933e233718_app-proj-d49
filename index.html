@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
+    <title>Minimalist Tic Tac Toe</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Tic Tac Toe</h1>
+        <div id="score">Player X: 0 | Player O: 0</div>
+        <div id="game-container">
+            <div id="phaser-container"></div>
+        </div>
+        <div id="message"></div>
+        <button id="reset-btn">New Game</button>
+    </div>
+    <!-- Phaser CDN with fallback -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js" onerror="this.onerror=null; this.src='https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js';"></script>
+    <script src="js/entities/Grid.js"></script>
+    <script src="js/entities/Symbol.js"></script>
+    <script src="js/state/GameState.js"></script>
+    <script src="js/systems/InputSystem.js"></script>
+    <script src="js/systems/GameLogic.js"></script>
+    <script src="js/systems/AudioSystem.js"></script>
+    <script src="js/systems/UISystem.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

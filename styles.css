@@ -1,0 +1,97 @@
+/* Minimalist Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background-color: #FFFFFF;
+    color: #000000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+}
+
+h1 {
+    font-size: 2em;
+    font-weight: 300;
+    margin-bottom: 20px;
+    color: #000000;
+}
+
+#score {
+    font-size: 1.2em;
+    margin-bottom: 20px;
+    color: #888888;
+}
+
+#game-container {
+    position: relative;
+    margin: 20px auto;
+    width: 300px;
+    height: 300px;
+}
+
+#phaser-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+#message {
+    font-size: 1.5em;
+    margin: 20px 0;
+    min-height: 1.5em;
+    color: #007BFF;
+    font-weight: 300;
+}
+
+#reset-btn {
+    background-color: #007BFF;
+    color: #FFFFFF;
+    border: none;
+    padding: 12px 24px;
+    font-size: 1em;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 200ms ease;
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.1);
+}
+
+#reset-btn:hover {
+    background-color: #0056b3;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.2);
+}
+
+#reset-btn:active {
+    transform: translateY(0);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+    #game-container {
+        width: 280px;
+        height: 280px;
+    }
+    
+    h1 {
+        font-size: 1.5em;
+    }
+}
+
+/* Accessibility */
+button:focus {
+    outline: 2px solid #007BFF;
+    outline-offset: 2px;
+}

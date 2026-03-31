@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brick Breaker - GameGen</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <div id="game-container">
+        <a href="../index.html" class="back-btn back-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Back to Arcade
+        </a>
+        <canvas id="game-canvas"></canvas>
+        <div id="ui-overlay" class="game-overlay">
+            <h2 id="ui-title">GAME OVER</h2>
+            <p id="ui-score">Score: 0</p>
+            <button id="restart-btn" class="play-btn">Play Again</button>
+        </div>
+        <div id="score-display"
+            style="position: absolute; top: 20px; right: 20px; font-family: monospace; font-size: 1.5rem; font-weight: bold; color: white; background: rgba(0,0,0,0.5); padding: 0.5rem 1rem; border-radius: 8px;">
+            Score: 0
+        </div>
+        <div style="text-align: center; color: #94a3b8; font-size: 0.9rem; margin-top: 1rem;" id="instructions">
+            Use Arrow Keys or A/D to Move
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const uiOverlay = document.getElementById('ui-overlay');
+        const uiTitle = document.getElementById('ui-title');
+        const uiScore = document.getElementById('ui-score');
+        const restartBtn = document.getElementById('restart-btn');
+        const scoreDisplay = document.getElementById('score-display');
+
+        // Check for thumbnail mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const isThumbnail = urlParams.get('thumbnail') === 'true';
+
+        // Configuration
+        if (isThumbnail) {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            document.getElementById('ui-overlay').style.display = 'none';
+            document.getElementById('score-display').style.display = 'none';
+            // Hide back button in thumbnail
+            const backBtns = document.querySelectorAll('.back-btn');
+            backBtns.forEach(btn => btn.style.display = 'none');
+            // Hide instructions
+            const instructions = document.getElementById('instructions');
+            if (instructions) instructions.style.display = 'none';
+
+            // Remove game-container wrapping for full bleed
+            const container = document.getElementById('game-container');
+            container.style.maxWidth = 'none';
+            container.style.margin = '0';
+        } else {
+            canvas.width = 800;
+            canvas.height = 600;
+        }
+
+        // Handle resize for thumbnail
+        window.addEventListener('resize', () => {
+            if (isThumbnail) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                resetGame();
+            }
+        });
+
+        let score = 0;
+        let animationId;
+        let gameActive = true;
+        let victoryState = false;
+
+        const paddle = { x: 0, width: 100, height: 15, speed: 8 };
+        const ball = { x: 0, y: 0, dx: 4, dy: -4, radius: 8 };
+        let bricks = [];
+        const keys = {};
+
+        // Inputs
+        if (!isThumbnail) {
+            window.addEventListener('keydown', (e) => keys[e.key] = true);
+            window.addEventListener('keyup', (e) => keys[e.key] = false);
+            restartBtn.addEventListener('click', resetGame);
+        }
+
+        function createBricks(rows, cols) {
+            const b = [];
+            const padding = 10;
+            const w = (canvas.width - (cols + 1) * padding) / cols;
+            const h = 20;
+            const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7'];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    b.push({
+                        x: padding + c * (w + padding),
+                        y: padding + r * (h + padding) + (isThumbnail ? 10 : 40),
+                        w,
+                        h,
+                        active: true,
+                        color: colors[r % colors.length]
+                    });
+                }
+            }
+            return b;
+        }
+
+        function resetGame() {
+            paddle.x = canvas.width / 2 - 50;
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height - 30;
+
+            // Slower speed for thumbnail
+            const speed = isThumbnail ? 2.5 : 4;
+            ball.dx = speed;
+            ball.dy = -speed;
+
+            // Fewer bricks for thumbnail for visibility
+            bricks = createBricks(isThumbnail ? 4 : 6, isThumbnail ? 5 : 8);
+
+            score = 0;
+            scoreDisplay.textContent = `Score: ${score}`;
+            gameActive = true;
+            victoryState = false;
+            uiOverlay.style.display = 'none';
+
+            cancelAnimationFrame(animationId);
+            loop();
+        }
+
+        function update() {
+            if (!gameActive && !isThumbnail) return;
+
+            // Thumbnail Autoplay
+            if (isThumbnail) {
+                // Determine target X based on ball position
+                const targetX = ball.x - paddle.width / 2;
+                // Smoother follow (reduced from 0.3 to 0.08)
+                paddle.x += (targetX - paddle.x) * 0.08;
+
+                // Auto restart if game over or victory
+                if (!gameActive || victoryState) {
+                    resetGame();
+                    return;
+                }
+            } else {
+                // Move Paddle
+                if (keys['ArrowLeft'] || keys['a']) paddle.x -= paddle.speed;
+                if (keys['ArrowRight'] || keys['d']) paddle.x += paddle.speed;
+            }
+
+            // Clamp Paddle
+            paddle.x = Math.max(0, Math.min(canvas.width - paddle.width, paddle.x));
+
+            // Move Ball
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            // Wall Collisions
+            if (ball.x + ball.radius > canvas.width || ball.x - ball.radius < 0) ball.dx *= -1;
+            if (ball.y - ball.radius < 0) ball.dy *= -1;
+
+            // Paddle Collision
+            if (
+                ball.y + ball.radius > canvas.height - paddle.height - 10 &&
+                ball.y - ball.radius < canvas.height - 10 &&
+                ball.x > paddle.x &&
+                ball.x < paddle.x + paddle.width
+            ) {
+                ball.dy = -Math.abs(ball.dy);
+                // Simple bounce tweaks
+                // const hitPoint = ball.x - (paddle.x + paddle.width / 2);
+                // ball.dx = hitPoint * 0.15;
+            }
+
+            // Game Over Check
+            if (ball.y + ball.radius > canvas.height) {
+                gameActive = false;
+                if (!isThumbnail) showGameOver(false);
+            }
+
+            // Brick Collision
+            let activeCount = 0;
+            bricks.forEach(b => {
+                if (!b.active) return;
+                activeCount++;
+
+                if (
+                    ball.x > b.x &&
+                    ball.x < b.x + b.w &&
+                    ball.y > b.y &&
+                    ball.y < b.y + b.h
+                ) {
+                    ball.dy *= -1;
+                    b.active = false;
+                    score += 10;
+                    if (!isThumbnail) scoreDisplay.textContent = `Score: ${score}`;
+                }
+            });
+
+            if (activeCount === 0) {
+                gameActive = false;
+                victoryState = true;
+                if (!isThumbnail) showGameOver(true);
+            }
+        }
+
+        function draw() {
+            // Clear
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Paddle
+            ctx.fillStyle = '#3b82f6';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#3b82f6';
+            ctx.fillRect(paddle.x, canvas.height - paddle.height - 10, paddle.width, paddle.height);
+            ctx.shadowBlur = 0;
+
+            // Ball
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bricks
+            bricks.forEach(b => {
+                if (!b.active) return;
+                ctx.fillStyle = b.color;
+                ctx.fillRect(b.x, b.y, b.w - 2, b.h - 2);
+            });
+        }
+
+        function showGameOver(victory) {
+            uiTitle.textContent = victory ? "YOU WIN!" : "GAME OVER";
+            uiTitle.style.color = victory ? "#4ade80" : "#ef4444";
+            uiScore.textContent = `Score: ${score}`;
+            uiOverlay.style.display = 'flex';
+        }
+
+        function loop() {
+            update();
+            draw();
+            if (gameActive || isThumbnail) {
+                animationId = requestAnimationFrame(loop);
+            }
+        }
+
+        resetGame();
+    </script>
+</body>
+
+</html>
